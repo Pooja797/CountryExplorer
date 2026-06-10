@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Country Explorer | API Integration Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f4f2ef;
+      --white: #ffffff;
+      --ink: #0d0d1a;
+      --accent: #3d5af1;
+      --accent-light: rgba(61,90,241,0.1);
+      --muted: #6b6b80;
+      --border: rgba(61,90,241,0.15);
+      --card-shadow: 0 4px 24px rgba(0,0,0,0.07);
+      --radius: 18px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+    h1,h2,h3 { font-family: 'Syne', sans-serif; }
+
+    /* HEADER */
+    header { background: var(--white); border-bottom: 1px solid var(--border); padding: 1.25rem 5%; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+    .logo { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--ink); }
+    .logo span { color: var(--accent); }
+    .header-tag { font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); background: var(--accent-light); border-radius: 50px; padding: 0.3rem 0.85rem; }
+
+    /* HERO BAND */
+    .hero-band { background: linear-gradient(135deg, var(--accent) 0%, #6c63ff 100%); padding: 3.5rem 5%; text-align: center; color: white; }
+    .hero-band .eyebrow { font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.7; margin-bottom: 0.75rem; }
+    .hero-band h1 { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 800; margin-bottom: 0.75rem; }
+    .hero-band p { font-size: 1.05rem; opacity: 0.75; max-width: 500px; margin: 0 auto 2rem; }
+
+    /* SEARCH BAR */
+    .search-wrap { display: flex; gap: 0.75rem; max-width: 600px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+    .search-input { flex: 1; min-width: 260px; padding: 0.9rem 1.25rem; border-radius: 50px; border: none; font-family: 'Inter', sans-serif; font-size: 0.95rem; outline: none; background: rgba(255,255,255,0.15); color: white; backdrop-filter: blur(8px); }
+    .search-input::placeholder { color: rgba(255,255,255,0.5); }
+    .search-input:focus { background: rgba(255,255,255,0.25); }
+    .btn-search { padding: 0.9rem 1.75rem; border-radius: 50px; background: white; color: var(--accent); border: none; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+    .btn-search:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+
+    /* FILTERS */
+    .filters-bar { padding: 1.5rem 5%; display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; max-width: 1200px; margin: 0 auto; }
+    .filter-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    .filter-btn { padding: 0.45rem 1.1rem; border-radius: 50px; border: 1.5px solid var(--border); background: var(--white); font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 500; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+    .filter-btn.active, .filter-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+    .results-count { margin-left: auto; font-size: 0.82rem; color: var(--muted); }
+
+    /* GRID */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 5% 4rem; }
+    .countries-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+
+    /* CARD */
+    .country-card { background: var(--white); border-radius: var(--radius); border: 1px solid transparent; box-shadow: var(--card-shadow); overflow: hidden; cursor: pointer; transition: all 0.25s; animation: popIn 0.35s ease both; }
+    .country-card:hover { transform: translateY(-5px); box-shadow: 0 12px 40px rgba(61,90,241,0.15); border-color: var(--border); }
+    @keyframes popIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+    .card-flag { width: 100%; height: 170px; object-fit: cover; display: block; background: #e8e8f0; }
+    .card-body { padding: 1.4rem; }
+    .card-name { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.85rem; color: var(--ink); }
+    .card-detail { display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .card-detail strong { color: var(--ink); }
+    .card-region { display: inline-block; margin-top: 0.75rem; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; background: var(--accent-light); color: var(--accent); border-radius: 50px; padding: 0.2rem 0.7rem; font-weight: 600; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); z-index: 200; display: none; align-items: center; justify-content: center; padding: 1.5rem; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--white); border-radius: 24px; max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto; animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+    .modal-flag { width: 100%; height: 240px; object-fit: cover; border-radius: 24px 24px 0 0; }
+    .modal-body { padding: 2rem 2.25rem 2.5rem; }
+    .modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.75rem; }
+    .modal-name { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; color: var(--ink); }
+    .modal-close { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--border); background: none; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+    .modal-close:hover { background: var(--accent); color: white; border-color: var(--accent); }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 2rem; }
+    .modal-item { font-size: 0.9rem; color: var(--muted); padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+    .modal-item strong { color: var(--ink); display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
+    .border-countries { margin-top: 1.5rem; }
+    .border-countries h4 { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .border-tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .border-tag { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.9rem; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+    .border-tag:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+    /* STATES */
+    .state-wrap { text-align: center; padding: 5rem 2rem; }
+    .state-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+    .state-wrap h3 { font-family: 'Syne', sans-serif; font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .state-wrap p { color: var(--muted); font-size: 0.9rem; }
+    .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    @media(max-width:600px) {
+      .modal-grid { grid-template-columns: 1fr; }
+      .hero-band { padding: 2.5rem 5%; }
+      .modal-body { padding: 1.5rem; }
+      .modal-flag { height: 180px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Country<span>Explorer</span></div>
+  <div class="header-tag">Task 3 · API Integration</div>
+</header>
+
+<div class="hero-band">
+  <p class="eyebrow">REST Countries API · Real World Data</p>
+  <h1>Explore the World 🌍</h1>
+  <p>Search any country to instantly discover its population, capital, currency, languages, and more.</p>
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="searchInput" placeholder="Search country... e.g. India, Brazil, Japan" />
+    <button class="btn-search" onclick="searchCountry()">Search</button>
+  </div>
+</div>
+
+<div class="filters-bar">
+  <span class="filter-label">Filter by region:</span>
+  <button class="filter-btn active" onclick="filterRegion('', this)">All</button>
+  <button class="filter-btn" onclick="filterRegion('Asia', this)">Asia</button>
+  <button class="filter-btn" onclick="filterRegion('Europe', this)">Europe</button>
+  <button class="filter-btn" onclick="filterRegion('Americas', this)">Americas</button>
+  <button class="filter-btn" onclick="filterRegion('Africa', this)">Africa</button>
+  <button class="filter-btn" onclick="filterRegion('Oceania', this)">Oceania</button>
+  <span class="results-count" id="resultsCount"></span>
+</div>
+
+<div class="container">
+  <div id="stateWrap" class="state-wrap">
+    <div class="spinner"></div>
+    <h3>Loading countries…</h3>
+    <p>Fetching data from REST Countries API</p>
+  </div>
+  <div class="countries-grid" id="countriesGrid" style="display:none"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <img src="" alt="" class="modal-flag" id="modalFlag"/>
+    <div class="modal-body">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-name" id="modalName"></h2>
+          <span style="font-size:0.8rem;color:var(--muted)" id="modalNativeName"></span>
+        </div>
+        <button class="modal-close" onclick="document.getElementById('modalOverlay').classList.remove('open')">✕</button>
+      </div>
+      <div class="modal-grid" id="modalGrid"></div>
+      <div class="border-countries" id="borderSection" style="display:none">
+        <h4>Border Countries</h4>
+        <div class="border-tags" id="borderTags"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allCountries = [];
+  let currentRegion = '';
+  let countryByCode = {};
+
+  // Fetch all countries on load
+  async function init() {
+    try {
+      const res = await fetch('https://restcountries.com/v3.1/all?fields=name,flags,population,capital,region,subregion,languages,currencies,area,timezones,borders,cca3,tld');
+      const data = await res.json();
+      allCountries = data.sort((a,b) => a.name.common.localeCompare(b.name.common));
+      // Build lookup by cca3
+      allCountries.forEach(c => { countryByCode[c.cca3] = c; });
+      renderCountries(allCountries);
+    } catch(err) {
+      document.getElementById('stateWrap').innerHTML = `<div class="state-icon">⚠️</div><h3>Failed to load</h3><p>Check your connection and refresh.</p>`;
+    }
+  }
+
+  function renderCountries(list) {
+    const grid = document.getElementById('countriesGrid');
+    const state = document.getElementById('stateWrap');
+    document.getElementById('resultsCount').textContent = `${list.length} countries`;
+
+    if (list.length === 0) {
+      grid.style.display = 'none';
+      state.style.display = 'block';
+      state.innerHTML = `<div class="state-icon">🔍</div><h3>No results found</h3><p>Try a different search term or region.</p>`;
+      return;
+    }
+    state.style.display = 'none';
+    grid.style.display = 'grid';
+    grid.innerHTML = '';
+    list.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = 'country-card';
+      card.style.animationDelay = Math.min(i * 0.03, 0.4) + 's';
+      const pop = c.population ? c.population.toLocaleString() : 'N/A';
+      const cap = c.capital?.[0] || 'N/A';
+      card.innerHTML = `
+        <img class="card-flag" src="${c.flags?.svg || c.flags?.png || ''}" alt="${c.name.common} flag" loading="lazy"/>
+        <div class="card-body">
+          <div class="card-name">${c.name.common}</div>
+          <div class="card-detail">🏙️ <strong>Capital:</strong>&nbsp;${cap}</div>
+          <div class="card-detail">👥 <strong>Population:</strong>&nbsp;${pop}</div>
+          <div class="card-detail">🗺️ <strong>Region:</strong>&nbsp;${c.region || 'N/A'}</div>
+          <span class="card-region">${c.subregion || c.region || ''}</span>
+        </div>`;
+      card.onclick = () => openModal(c);
+      grid.appendChild(card);
+    });
+  }
+
+  function searchCountry() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    let list = currentRegion ? allCountries.filter(c => c.region === currentRegion) : [...allCountries];
+    if (q) list = list.filter(c => c.name.common.toLowerCase().includes(q) || c.name.official?.toLowerCase().includes(q) || c.capital?.[0]?.toLowerCase().includes(q));
+    renderCountries(list);
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchCountry(); });
+
+  function filterRegion(region, btn) {
+    currentRegion = region;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('searchInput').value = '';
+    const list = region ? allCountries.filter(c => c.region === region) : [...allCountries];
+    renderCountries(list);
+  }
+
+  function openModal(c) {
+    document.getElementById('modalFlag').src = c.flags?.svg || c.flags?.png || '';
+    document.getElementById('modalFlag').alt = c.name.common + ' flag';
+    document.getElementById('modalName').textContent = c.name.common;
+    document.getElementById('modalNativeName').textContent = c.name.official || '';
+
+    const currencies = c.currencies ? Object.values(c.currencies).map(cur => `${cur.name} (${cur.symbol||''})`).join(', ') : 'N/A';
+    const languages = c.languages ? Object.values(c.languages).join(', ') : 'N/A';
+    const area = c.area ? c.area.toLocaleString() + ' km²' : 'N/A';
+    const tz = c.timezones?.[0] || 'N/A';
+    const tld = c.tld?.[0] || 'N/A';
+
+    document.getElementById('modalGrid').innerHTML = `
+      <div class="modal-item"><strong>Capital</strong>${c.capital?.[0] || 'N/A'}</div>
+      <div class="modal-item"><strong>Population</strong>${c.population?.toLocaleString() || 'N/A'}</div>
+      <div class="modal-item"><strong>Region</strong>${c.region || 'N/A'}</div>
+      <div class="modal-item"><strong>Sub-region</strong>${c.subregion || 'N/A'}</div>
+      <div class="modal-item"><strong>Area</strong>${area}</div>
+      <div class="modal-item"><strong>Timezone</strong>${tz}</div>
+      <div class="modal-item"><strong>Currencies</strong>${currencies}</div>
+      <div class="modal-item"><strong>Languages</strong>${languages}</div>
+      <div class="modal-item"><strong>Top-Level Domain</strong>${tld}</div>
+      <div class="modal-item"><strong>Country Code</strong>${c.cca3 || 'N/A'}</div>
+    `;
+
+    const borderSection = document.getElementById('borderSection');
+    const borderTags = document.getElementById('borderTags');
+    if (c.borders?.length) {
+      borderSection.style.display = 'block';
+      borderTags.innerHTML = c.borders.map(code => {
+        const name = countryByCode[code]?.name?.common || code;
+        return `<span class="border-tag" onclick="openModal(countryByCode['${code}'])">${name}</span>`;
+      }).join('');
+    } else { borderSection.style.display = 'none'; }
+
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('modalOverlay')) {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
